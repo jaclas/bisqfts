@@ -21,9 +21,13 @@ The tag `latest` moves only with the latest Bisq release. Every build installs t
 Debian packages; there is no build cache.
 
 The build downloads the `.deb` package from the Bisq release on GitHub and verifies its
-signature. It accepts only a signature made by a key whose full fingerprint is listed in
-`BISQ_SIGNER_FPRS` in the `Dockerfile`. A signature by any other key stops the build: a new Bisq
-signing key is added to the list only after its fingerprint has been checked.
+signature with the public keys of the Bisq release signers in `keys/`; it does not download keys.
+It accepts only a signature made by a key whose full fingerprint is listed in `BISQ_SIGNER_FPRS`
+in the `Dockerfile`. A signature by any other key stops the build. A new signer needs both its key
+file in `keys/` and its fingerprint in the list, added only after the fingerprint has been checked
+in two sources: `https://bisq.network/pubkey/<key ID>.asc` and `desktop/package/<key ID>.asc` in
+the Bisq repository at the release tag. When Bisq extends the expiry of a key, its file in `keys/`
+is replaced with the new one.
 
 ## Run
 

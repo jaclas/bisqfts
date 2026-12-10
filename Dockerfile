@@ -7,7 +7,7 @@ ARG BASEIMAGE=jlesage/baseimage-gui:debian-13-v4.14.0
 FROM debian:13-slim AS fetch
 ARG BISQ_VERSION
 # Full primary-key fingerprints of the Bisq release signers accepted by this build.
-# The signer's public key is downloaded with the release; trust comes only from this list.
+# Their public keys are in keys/; a key there is trusted only if its fingerprint is in this list.
 ARG BISQ_SIGNER_FPRS="B493319106CC3D1F252E19CBF806F422E222AA02 B8A5D214ADFAA387A14C8BCF02AA2BAE387C8307"
 
 RUN apt-get update \
@@ -15,16 +15,14 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /fetch
+COPY keys/ keys/
 RUN set -eu; \
     base="https://github.com/bisq-network/bisq/releases/download/v${BISQ_VERSION}"; \
     deb="Bisq-64bit-${BISQ_VERSION}.deb"; \
     curl -fsSL -o bisq.deb "${base}/${deb}"; \
     curl -fsSL -o bisq.deb.asc "${base}/${deb}.asc"; \
-    keyid="$(curl -fsSL "${base}/signingkey.asc" | tr -d '[:space:]')"; \
-    case "${keyid}" in ''|*[!0-9A-F]*) echo "Invalid signingkey.asc: '${keyid}'" >&2; exit 1 ;; esac; \
-    curl -fsSL -o signer.asc "${base}/${keyid}.asc"; \
     export GNUPGHOME="$(mktemp -d)"; \
-    gpg --batch --quiet --import signer.asc; \
+    gpg --batch --quiet --import keys/*.asc; \
     gpg --batch --status-fd 1 --verify bisq.deb.asc bisq.deb > gpg-status; \
     fpr="$(awk '$2 == "VALIDSIG" { print $NF }' gpg-status)"; \
     [ -n "${fpr}" ] || { echo "No valid signature" >&2; exit 1; }; \
